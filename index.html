@@ -7,190 +7,174 @@
     <style>
         :root { --red: #ff0000; --white: #ffffff; --black: #000000; }
         * { box-sizing: border-box; font-family: 'Courier New', monospace; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--black); color: var(--white); margin: 0; padding: 20px; text-transform: uppercase; }
         
-        body { 
-            background: var(--black); color: var(--white); margin: 0; padding: 20px;
-            overflow-x: hidden; text-transform: uppercase;
-        }
-
-        /* TV Scanline Effect */
+        /* Old TV Flicker Effect */
         body::before {
             content: " "; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%), 
-                        linear-gradient(90deg, rgba(255, 0, 0, 0.02), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.02));
-            z-index: 1000; background-size: 100% 2px, 3px 100%; pointer-events: none;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%);
+            z-index: 1000; background-size: 100% 2px; pointer-events: none;
         }
 
-        /* Secret Fullscreen Button */
-        #secret-fs {
-            position: fixed; top: 0; left: 0; width: 50px; height: 50px;
-            background: transparent; z-index: 9999; cursor: pointer;
-        }
+        /* Invisible Fullscreen Button (Upper Left) */
+        #secret-fs { position: fixed; top: 0; left: 0; width: 60px; height: 60px; z-index: 9999; background: transparent; }
 
         .screen { display: none; flex-direction: column; min-height: 90vh; }
         .active { display: flex; }
-
         h1, h2 { color: var(--red); border-bottom: 2px solid var(--red); padding-bottom: 10px; }
-        
-        input { 
-            background: #111; border: 1px solid var(--white); color: #fff; 
-            padding: 15px; font-size: 1.2rem; width: 100%; margin-bottom: 10px;
-        }
+        input { background: #111; border: 1px solid var(--white); color: #fff; padding: 15px; width: 100%; margin-bottom: 10px; font-size: 1.2rem; }
+        button { background: var(--white); color: var(--black); border: none; padding: 15px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; }
+        button:active { background: var(--red); color: white; }
 
-        button { 
-            background: var(--white); color: var(--black); border: none; 
-            padding: 15px; font-weight: bold; cursor: pointer; margin: 5px 0;
-            width: 100%; letter-spacing: 2px;
-        }
-        button:active { background: var(--red); color: #fff; }
-
-        .num-grid { 
-            display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; 
-            max-height: 400px; overflow-y: scroll; padding: 10px; border: 1px solid #333;
-        }
+        .num-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; max-height: 350px; overflow-y: auto; border: 1px solid #333; padding: 10px; }
         .n-btn { border: 1px solid #fff; padding: 15px 0; text-align: center; }
-        .n-btn.selected { background: var(--red); color: white; border-color: var(--red); }
-
-        .pass-screen { text-align: center; justify-content: center; border: 2px solid var(--red); padding: 20px; }
+        .n-btn.selected { background: var(--red); color: white; }
     </style>
 </head>
 <body>
 
-    <div id="secret-fs" onclick="goFull()"></div>
+<div id="secret-fs" onclick="goFull()"></div>
 
-    <div id="setup" class="screen active">
-        <h1>REGISTRATION</h1>
-        <input type="text" id="pName" placeholder="ENTER NAME">
-        <button onclick="add()">ADD PLAYER</button>
-        <div id="list" style="margin-top:20px; color: #888;"></div>
-        <button onclick="start()" style="margin-top:auto; background: var(--red); color: white;">START GAME</button>
-    </div>
+<div id="setup" class="screen active">
+    <h1>K♥ REGISTRATION</h1>
+    <input type="text" id="pName" placeholder="PLAYER NAME">
+    <button onclick="add()">ADD PLAYER</button>
+    <div id="list" style="margin-top:20px; color: #888; flex-grow: 1;"></div>
+    <button onclick="start()" style="background: var(--red); color: white;">START GAME</button>
+</div>
 
-    <div id="pass" class="screen pass-screen">
-        <h2 style="color:white">PASS THE PHONE TO</h2>
-        <h1 id="next-player" style="font-size: 3rem;">---</h1>
-        <button onclick="showBoard()">I AM READY</button>
-    </div>
+<div id="pass" class="screen" style="text-align:center; justify-content:center;">
+    <h2 style="color:white">PASS THE PHONE TO</h2>
+    <h1 id="next-player" style="font-size: 3rem; color: var(--red);">---</h1>
+    <button onclick="showBoard()">I AM READY</button>
+</div>
 
-    <div id="game" class="screen">
-        <h2 id="current-name">---</h2>
-        <p>SELECT YOUR SECRET NUMBER:</p>
-        <div class="num-grid" id="grid"></div>
-        <button id="lock-btn" onclick="lock()" style="margin-top: 20px;" disabled>LOCK SELECTION</button>
-    </div>
+<div id="game" class="screen">
+    <h2 id="current-name">---</h2>
+    <p>CHOOSE YOUR SECRET NUMBER (0-100):</p>
+    <div class="num-grid" id="grid"></div>
+    <button id="lock-btn" onclick="lock()" disabled>LOCK SELECTION</button>
+</div>
 
-    <script>
-        const API = "https://sheetdb.io/api/v1/9ek4y5qsdopmi";
-        let players = [];
-        let idx = 0;
-        let sel = null;
+<script>
+    const API = "https://sheetdb.io/api/v1/9ek4y5qsdopmi";
+    let players = [];
+    let idx = 0;
+    let sel = null;
 
-        const sfxClick = new Audio('https://www.soundjay.com/buttons/button-37.mp3');
-        const sfxLock = new Audio('https://www.soundjay.com/buttons/button-09.mp3');
+    const sfxClick = new Audio('https://www.soundjay.com/buttons/button-37.mp3');
+    const sfxLock = new Audio('https://www.soundjay.com/buttons/button-09.mp3');
 
-        function goFull() {
-            let doc = document.documentElement;
-            if (doc.requestFullscreen) doc.requestFullscreen();
-            else if (doc.webkitRequestFullscreen) doc.webkitRequestFullscreen();
+    function goFull() {
+        let doc = document.documentElement;
+        if (doc.requestFullscreen) doc.requestFullscreen();
+        else if (doc.webkitRequestFullscreen) doc.webkitRequestFullscreen();
+    }
+
+    function add() {
+        let n = document.getElementById('pName').value.trim();
+        if(n) {
+            players.push({name: n.toUpperCase(), points: 0, choice: null});
+            document.getElementById('list').innerHTML += `<div>> ${n}</div>`;
+            document.getElementById('pName').value = '';
+            sfxClick.play();
         }
+    }
 
-        function add() {
-            let n = document.getElementById('pName').value.trim();
-            if(n) {
-                players.push({name: n.toUpperCase(), points: 0, choice: null});
-                document.getElementById('list').innerHTML += `<div>> ${n}</div>`;
-                document.getElementById('pName').value = '';
+    function start() {
+        if(players.length < 2) return;
+        idx = 0;
+        showPass();
+    }
+
+    function showPass() {
+        if(idx < players.length) {
+            document.getElementById('next-player').innerText = players[idx].name;
+            switchScreen('pass');
+        } else {
+            calculate();
+        }
+    }
+
+    function showBoard() {
+        document.getElementById('current-name').innerText = players[idx].name;
+        genGrid();
+        switchScreen('game');
+    }
+
+    function genGrid() {
+        let g = document.getElementById('grid');
+        g.innerHTML = ''; sel = null;
+        document.getElementById('lock-btn').disabled = true;
+        for(let i=0; i<=100; i++) {
+            let b = document.createElement('div');
+            b.className = 'n-btn'; b.innerText = i;
+            b.onclick = () => {
+                document.querySelectorAll('.n-btn').forEach(x => x.classList.remove('selected'));
+                b.classList.add('selected');
+                sel = i;
+                document.getElementById('lock-btn').disabled = false;
                 sfxClick.play();
-            }
+            };
+            g.appendChild(b);
         }
+    }
 
-        function start() {
-            if(players.length < 2) return;
-            idx = 0;
-            showPass();
-        }
+    function lock() {
+        sfxLock.play();
+        players[idx].choice = sel;
+        idx++;
+        showPass();
+    }
 
-        function showPass() {
-            if(idx < players.length) {
-                document.getElementById('next-player').innerText = players[idx].name;
-                switchScreen('pass');
-            } else {
-                calculate();
-            }
-        }
+    async function calculate() {
+        let choices = players.map(p => p.choice);
+        let valid = choices.filter(c => choices.indexOf(c) === choices.lastIndexOf(c));
+        let target = 0;
+        let winIdx = -1;
 
-        function showBoard() {
-            document.getElementById('current-name').innerText = players[idx].name;
-            genGrid();
-            switchScreen('game');
-        }
-
-        function genGrid() {
-            let g = document.getElementById('grid');
-            g.innerHTML = ''; sel = null;
-            document.getElementById('lock-btn').disabled = true;
-            for(let i=0; i<=100; i++) {
-                let b = document.createElement('div');
-                b.className = 'n-btn';
-                b.innerText = i;
-                b.onclick = () => {
-                    document.querySelectorAll('.n-btn').forEach(x => x.classList.remove('selected'));
-                    b.classList.add('selected');
-                    sel = i;
-                    document.getElementById('lock-btn').disabled = false;
-                    sfxClick.play();
-                };
-                g.appendChild(b);
-            }
-        }
-
-        function lock() {
-            sfxLock.play();
-            players[idx].choice = sel;
-            idx++;
-            showPass();
-        }
-
-        async function calculate() {
-            let choices = players.map(p => p.choice);
-            let valid = choices.filter(c => choices.indexOf(c) === choices.lastIndexOf(c));
-            let target = 0;
-            let winIdx = -1;
-
-            if(valid.length > 0) {
-                let avg = valid.reduce((a,b) => a+b, 0) / valid.length;
-                target = (avg * 0.8).toFixed(2);
-                let min = Infinity;
-                players.forEach((p, i) => {
-                    if(valid.includes(p.choice)) {
-                        let d = Math.abs(p.choice - target);
-                        if(d < min) { min = d; winIdx = i; }
-                    }
-                });
-            }
-
-            players.forEach((p, i) => { if(i !== winIdx) p.points--; });
-
-            let winner = winIdx !== -1 ? players[winIdx].name : "NONE";
-
-            // Save to LocalStorage for TV
-            localStorage.setItem('k-data', JSON.stringify({target, players, winner}));
-
-            // Save to SheetDB
-            fetch(API, {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({data: [{Round: "K♥", Target: target, Winner: winner, Date: new Date().toLocaleString()}]})
+        if(valid.length > 0) {
+            let avg = valid.reduce((a,b) => a+b, 0) / valid.length;
+            target = (avg * 0.8).toFixed(2);
+            let min = Infinity;
+            players.forEach((p, i) => {
+                if(valid.includes(p.choice)) {
+                    let d = Math.abs(p.choice - target);
+                    if(d < min) { min = d; winIdx = i; }
+                }
             });
-
-            idx = 0;
-            alert("ROUND FINISHED! CHECK TV.");
         }
 
-        function switchScreen(id) {
-            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-            document.getElementById(id).classList.add('active');
-        }
-    </script>
+        players.forEach((p, i) => { if(i !== winIdx) p.points--; });
+
+        let winner = winIdx !== -1 ? players[winIdx].name : "NONE";
+        
+        // Prepare Leaderboard String for TV (NAME:SCORE, NAME:SCORE)
+        let lbString = players.map(p => `${p.name}:${p.points}`).join(", ");
+
+        // Send to SheetDB
+        await fetch(API, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                data: [{
+                    Timestamp: Date.now().toString(),
+                    Round: "K♥",
+                    Target: target,
+                    Winner: winner,
+                    Leaderboard: lbString
+                }]
+            })
+        });
+
+        idx = 0;
+        alert("ROUND SYNCED TO TV!");
+    }
+
+    function switchScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+</script>
 </body>
 </html>
